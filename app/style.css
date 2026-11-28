@@ -1,0 +1,389 @@
+/* VietStat — Vietnam in Numbers.
+   A statistics-office look: deep red and gold over ink navy, dense but
+   calm panels, big tabular numerals. System type only, so the site renders
+   identically offline. */
+
+:root {
+  --ink: #26324a;
+  --ink-soft: #4c5871;
+  --navy: #1d3a6e;
+  --red: #c8102e;
+  --red-dark: #9c0c24;
+  --gold: #d9930d;
+  --paper: #f6f4ef;
+  --card: #ffffff;
+  --line: #ddd6c8;
+  --line-cool: #dde2ea;
+  --radius: 10px;
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.55;
+}
+
+.wrap {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+/* ---------- masthead ---------- */
+
+.masthead {
+  background: var(--navy);
+  color: #fff;
+  border-bottom: 5px solid var(--red);
+}
+
+.masthead-in {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 20px 20px 14px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  color: #fff;
+  text-decoration: none;
+}
+
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 9px;
+  background: var(--red);
+  color: #ffd23e;
+  font-size: 24px;
+  line-height: 1;
+}
+
+.brand-name {
+  display: block;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 31px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  line-height: 1.05;
+}
+
+.brand-sub {
+  display: block;
+  font-size: 12.5px;
+  letter-spacing: 2.2px;
+  text-transform: uppercase;
+  color: #c9d4ea;
+}
+
+.masthead-note {
+  margin: 0;
+  font-size: 13.5px;
+  color: #c9d4ea;
+  max-width: 300px;
+  text-align: right;
+}
+
+.tabs {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.tabs a {
+  color: #dbe4f5;
+  text-decoration: none;
+  font-size: 15px;
+  font-weight: 600;
+  padding: 9px 14px;
+  border-radius: 8px 8px 0 0;
+}
+
+.tabs a:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
+
+.tabs a.on {
+  background: var(--paper);
+  color: var(--red-dark);
+}
+
+/* ---------- page furniture ---------- */
+
+main.wrap { padding-top: 26px; padding-bottom: 10px; }
+
+.page-head h2 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 30px;
+  margin: 0 0 6px;
+  color: var(--navy);
+}
+
+.lede {
+  margin: 0 0 20px;
+  font-size: 17px;
+  color: var(--ink-soft);
+  max-width: 760px;
+}
+
+.panel {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 20px 22px;
+  margin: 0 0 20px;
+  box-shadow: 0 1px 2px rgba(29, 58, 110, 0.05);
+}
+
+.panel h3 {
+  margin: 0 0 12px;
+  font-size: 17.5px;
+  color: var(--navy);
+}
+
+.panel p { margin: 0 0 10px; }
+.panel p:last-child { margin-bottom: 0; }
+
+.credit {
+  font-size: 12.5px;
+  color: #7c8698;
+  margin-top: 10px;
+}
+
+.hint { font-size: 13.5px; color: var(--ink-soft); margin: 0 0 10px; }
+
+.chart { width: 100%; height: auto; display: block; }
+.chart.donut { width: 190px; flex: none; }
+
+.two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.two-col .panel { margin-bottom: 20px; }
+
+/* ---------- stat cards ---------- */
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.stat-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--red);
+  border-radius: var(--radius);
+  padding: 14px 16px 12px;
+}
+
+.stat-card:nth-child(even) { border-top-color: var(--navy); }
+
+.stat-label {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 1.1px;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.stat-value {
+  margin: 3px 0 0;
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.4px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-unit { margin: 0; font-size: 13.5px; color: var(--ink-soft); }
+
+.stat-credit { margin: 7px 0 0; font-size: 12px; color: #7c8698; }
+
+/* ---------- tables ---------- */
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.data-table th,
+.data-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line-cool);
+  text-align: left;
+}
+
+.data-table thead th {
+  border-bottom: 2px solid var(--navy);
+  color: var(--navy);
+  font-size: 13px;
+  letter-spacing: 0.4px;
+}
+
+.data-table .num { text-align: right; }
+
+.data-table.sortable th[data-key] { cursor: pointer; user-select: none; }
+.data-table.sortable th[data-key]:hover { color: var(--red-dark); text-decoration: underline; }
+
+.data-table tbody tr:hover { background: #f3f6fb; }
+
+/* ---------- regions ---------- */
+
+.region-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 14px;
+}
+
+.region-card {
+  border: 1px solid var(--line-cool);
+  border-left: 4px solid var(--gold);
+  border-radius: 8px;
+  padding: 12px 14px;
+  background: #fbfaf7;
+}
+
+.region-card h4 { margin: 0 0 2px; font-size: 15.5px; color: var(--navy); }
+
+.region-total { margin: 0; font-size: 21px; font-weight: 800; }
+
+.region-names { margin: 4px 0 0; font-size: 13px; color: var(--ink-soft); }
+
+/* ---------- controls ---------- */
+
+.toggle-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+
+.toggle {
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1.5px solid var(--navy);
+  background: #fff;
+  color: var(--navy);
+  cursor: pointer;
+}
+
+.toggle:hover { background: #eef2f9; }
+
+.toggle.on { background: var(--navy); color: #fff; }
+
+button.toggle[data-opt] { background: #fff; }
+button.toggle[data-opt]:hover { background: #eef2f9; }
+
+/* ---------- lists ---------- */
+
+.link-list, .plain-list { margin: 0; padding-left: 20px; }
+.link-list li, .plain-list li { margin-bottom: 8px; }
+.link-list a { color: var(--red-dark); font-weight: 700; }
+
+.legend { list-style: none; margin: 0; padding: 0; font-size: 14.5px; }
+.legend li { margin-bottom: 7px; display: flex; align-items: center; gap: 8px; }
+
+.swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  display: inline-block;
+  flex: none;
+}
+
+.donut-row { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
+
+.timeline { list-style: none; margin: 0; padding: 0; }
+
+.timeline li {
+  display: flex;
+  gap: 14px;
+  padding: 9px 0;
+  border-bottom: 1px dashed var(--line);
+}
+
+.timeline li:last-child { border-bottom: none; }
+
+.mile-year {
+  flex: none;
+  width: 52px;
+  font-weight: 800;
+  color: var(--red-dark);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- sources ---------- */
+
+.source-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.source-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+}
+
+.source-card h3 { margin: 0 0 8px; font-size: 16px; color: var(--navy); }
+.source-card p { margin: 0; font-size: 14.5px; color: var(--ink-soft); }
+
+/* ---------- footer ---------- */
+
+.foot {
+  border-top: 1px solid var(--line);
+  margin-top: 14px;
+  padding: 18px 0 26px;
+  font-size: 13.5px;
+  color: var(--ink-soft);
+}
+
+.foot a { color: var(--red-dark); }
+
+/* ---------- phone layout ---------- */
+
+@media (max-width: 860px) {
+  .stat-grid { grid-template-columns: repeat(2, 1fr); }
+  .two-col { grid-template-columns: 1fr; }
+  .source-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 560px) {
+  .masthead-in { padding-top: 14px; }
+  .brand-name { font-size: 25px; }
+  .masthead-note { display: none; }
+  .tabs a { padding: 8px 10px; font-size: 14px; }
+  .page-head h2 { font-size: 24px; }
+  .lede { font-size: 15.5px; }
+  .stat-value { font-size: 25px; }
+  .panel { padding: 16px 15px; }
+  .data-table { font-size: 13.5px; }
+  .data-table th, .data-table td { padding: 7px 6px; }
+  .donut-row { justify-content: center; }
+}
