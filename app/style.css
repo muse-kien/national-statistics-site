@@ -163,9 +163,11 @@ main.wrap { padding-top: 26px; padding-bottom: 10px; }
 
 .credit {
   font-size: 12.5px;
-  color: #7c8698;
+  color: #5b6675; /* 5.8:1 on white, 5.3:1 on paper — WCAG AA for small text */
   margin-top: 10px;
 }
+
+.note { font-size: 12.5px; color: #5b6675; }
 
 .hint { font-size: 13.5px; color: var(--ink-soft); margin: 0 0 10px; }
 
@@ -220,7 +222,7 @@ main.wrap { padding-top: 26px; padding-bottom: 10px; }
 
 .stat-unit { margin: 0; font-size: 13.5px; color: var(--ink-soft); }
 
-.stat-credit { margin: 7px 0 0; font-size: 12px; color: #7c8698; }
+.stat-credit { margin: 7px 0 0; font-size: 12px; color: #5b6675; }
 
 /* ---------- tables ---------- */
 
@@ -247,8 +249,24 @@ main.wrap { padding-top: 26px; padding-bottom: 10px; }
 
 .data-table .num { text-align: right; }
 
-.data-table.sortable th[data-key] { cursor: pointer; user-select: none; }
-.data-table.sortable th[data-key]:hover { color: var(--red-dark); text-decoration: underline; }
+/* The sortable headings are real buttons inside the <th>: keyboard focus,
+   Enter and Space come free, and aria-sort on the <th> carries the state. */
+.sort-btn {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  user-select: none;
+  text-align: inherit;
+}
+
+.sort-btn:hover { color: var(--red-dark); text-decoration: underline; }
+
+th.num .sort-btn { text-align: right; }
 
 .data-table tbody tr:hover { background: #f3f6fb; }
 
@@ -366,6 +384,114 @@ button.toggle[data-opt]:hover { background: #eef2f9; }
 
 .foot a { color: var(--red-dark); }
 
+/* ---------- accessibility furniture ---------- */
+
+/* Visually hidden, but available to assistive technology (the sort-status
+   live region lives here). */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Skip link: off-screen until it receives keyboard focus. */
+.skip-link {
+  position: absolute;
+  left: 12px;
+  top: -60px;
+  z-index: 20;
+  background: var(--navy);
+  color: #fff;
+  font-weight: 700;
+  font-size: 14px;
+  padding: 10px 16px;
+  border-radius: 0 0 8px 8px;
+  transition: top 0.15s ease;
+}
+
+.skip-link:focus { top: 0; color: #fff; }
+
+/* One clear focus style for every interactive element. Navy on the light
+   page (11.7:1 against the paper), gold inside the navy masthead (4.3:1). */
+:focus-visible {
+  outline: 3px solid var(--navy);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.masthead :focus-visible { outline-color: var(--gold); }
+
+main:focus { outline: none; }
+
+/* Wide tables scroll inside their panel instead of pushing the page
+   sideways at phone widths. */
+.table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
+.two-col > *, .stat-grid > *, .source-grid > *, .region-grid > * { min-width: 0; }
+.panel svg, .stat-card svg { display: block; max-width: 100%; height: auto; }
+.table-scroll .data-table { min-width: 460px; }
+
+/* ---------- action buttons (export, copy, recovery) ---------- */
+
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }
+
+.btn {
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  padding: 6px 13px;
+  border-radius: 7px;
+  border: 1.5px solid var(--navy);
+  background: #fff;
+  color: var(--navy);
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-block;
+}
+
+.btn:hover { background: #eef2f9; }
+
+.cite-row { margin-top: 12px; }
+
+.copy-status { font-size: 12.5px; font-weight: 700; color: var(--navy); }
+
+.error-panel h2 {
+  font-family: Georgia, "Times New Roman", serif;
+  color: var(--navy);
+  margin: 0 0 8px;
+}
+
+/* ---------- chart marks and tooltips ---------- */
+
+.mark { outline: none; }
+
+.mark .tip {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+
+.mark:hover .tip,
+.mark:focus .tip,
+.mark:focus-within .tip { opacity: 1; }
+
+.tip rect { fill: var(--ink); }
+
+.tip text { fill: #fff; font-size: 11.5px; font-weight: 600; }
+
+.mark:hover .bar,
+.mark:focus .bar { stroke: var(--ink); stroke-width: 2; }
+
+.mark:hover .dot,
+.mark:focus .dot { stroke-width: 4; }
+
+.mark:focus .arc { stroke-width: 30; }
+
 /* ---------- phone layout ---------- */
 
 @media (max-width: 860px) {
@@ -386,4 +512,40 @@ button.toggle[data-opt]:hover { background: #eef2f9; }
   .data-table { font-size: 13.5px; }
   .data-table th, .data-table td { padding: 7px 6px; }
   .donut-row { justify-content: center; }
+}
+
+/* ---------- print ---------- */
+
+@media print {
+  .tabs, .actions, .toggle-row, .skip-link, .cite-row { display: none; }
+
+  body { background: #fff; }
+
+  .masthead { background: #fff; color: var(--ink); border-bottom: 3px solid var(--red); }
+  .brand, .brand-name { color: var(--ink); }
+  .brand-sub, .masthead-note { color: var(--ink-soft); }
+
+  .panel, .stat-card, .source-card, .region-card {
+    break-inside: avoid;
+    box-shadow: none;
+  }
+
+  .chart { break-inside: avoid; }
+  .table-scroll { overflow: visible; }
+  .table-scroll .data-table { min-width: 0; }
+
+  a { color: var(--ink); text-decoration: none; }
+}
+
+/* ---------- reduced motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+
+  /* Tooltips appear instantly rather than fading in. */
+  .mark .tip { transition: none; }
 }

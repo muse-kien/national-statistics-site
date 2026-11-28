@@ -19,6 +19,8 @@ const MIME: Record<string, string> = {
   '.mjs': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
+  '.txt': 'text/plain; charset=utf-8',
+  '.xml': 'application/xml; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
@@ -29,19 +31,34 @@ const MIME: Record<string, string> = {
   '.webmanifest': 'application/manifest+json',
 };
 
+// Sent on every response, so a browser never second-guesses the type above.
+const NOSNIFF = { 'x-content-type-options': 'nosniff' } as const;
+
 createServer((request, response) => {
+  // Path traversal is refused on the raw request target, before the URL
+  // parser can normalise the evidence away: a decoded ".." segment is an
+  // attempt to leave app/, and no legitimate request ever carries one.
+  const rawPath = (request.url ?? '/').split(/[?#]/, 1)[0];
+  try {
+    if (decodeURIComponent(rawPath).split('/').includes('..')) {
+      response.writeHead(403, NOSNIFF).end('forbidden');
+      return;
+    }
+  } catch {
+    // Undecodable: the 400 branch below answers it.
+  }
   const url = new URL(request.url ?? '/', 'http://localhost');
   let pathname: string;
   try {
     pathname = decodeURIComponent(url.pathname);
   } catch {
-    response.writeHead(400).end('bad request');
+    response.writeHead(400, NOSNIFF).end('bad request');
     return;
   }
   if (pathname.endsWith('/')) pathname += 'index.html';
   const file = resolve(join(root, normalize(pathname)));
   if (file !== root && !file.startsWith(root + sep)) {
-    response.writeHead(403).end('forbidden');
+    response.writeHead(403, NOSNIFF).end('forbidden');
     return;
   }
   let size: number;
@@ -50,13 +67,14 @@ createServer((request, response) => {
     if (!stats.isFile()) throw new Error('not a file');
     size = stats.size;
   } catch {
-    response.writeHead(404).end('not found');
+    response.writeHead(404, NOSNIFF).end('not found');
     return;
   }
   response.writeHead(200, {
     'content-type': MIME[extname(file).toLowerCase()] ?? 'application/octet-stream',
     'content-length': size,
     'cache-control': 'no-store',
+    ...NOSNIFF,
   });
   createReadStream(file).pipe(response);
 }).listen(port, '127.0.0.1', () => {

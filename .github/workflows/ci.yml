@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Syntax-check the app sources
+        run: |
+          for f in app/*.js; do
+            node --check "$f"
+          done
+
+      - name: Run the test suite
+        run: node --test
+
+      - name: Build the competition output into a temp dir
+        run: MAKEFUN_OUTPUT_DIR="$(mktemp -d)" node main.ts

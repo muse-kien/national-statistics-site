@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://muse-kien.github.io/national-statistics-site/sitemap.xml

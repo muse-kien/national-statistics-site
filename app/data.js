@@ -4,7 +4,9 @@
 // that credit beside the figure wherever it appears. Values are the rounded,
 // widely published ones: Vietnam's General Statistics Office (GSO) for the
 // domestic series, the World Bank for the international ones, and Vietnam
-// Customs / GSO for the 2024 trade totals.
+// Customs / GSO for the 2024 trade totals. (Adult literacy: the World Bank
+// series SE.ADT.LITR.ZS has no observation after 2022; its 2022 value,
+// 96.13%, is the "about 96%" quoted here, so the card credits 2022.)
 
 // The two publishers behind almost everything on the site.
 export const PUBLISHERS = {
@@ -14,15 +16,19 @@ export const PUBLISHERS = {
 };
 
 // Headline indicators for the Overview cards. `credit` is printed under the
-// value on the card itself.
+// value on the card itself, and every card carries a publisher and a year.
+// Exact figures keep `value` as the display string. Approximate figures are
+// structured instead: a numeric `value`, `approx: true`, and the `display`
+// string the card prints, so the natural wording ("about 38%") survives
+// while tests can still assert the number underneath it.
 export const HEADLINES = [
   { label: 'Population', value: '101.0', unit: 'million people', credit: 'GSO, 2024' },
   { label: 'GDP', value: 'US$476.3', unit: 'billion', credit: 'World Bank, 2024' },
   { label: 'GDP per capita', value: 'US$4,717', unit: 'per person', credit: 'World Bank, 2024' },
   { label: 'GDP growth', value: '7.09%', unit: 'real growth, year on year', credit: 'GSO, 2024' },
-  { label: 'Urban population', value: 'about 38%', unit: 'of all residents', credit: 'GSO, 2024' },
-  { label: 'Life expectancy', value: 'about 74', unit: 'years at birth', credit: 'World Bank, 2023' },
-  { label: 'Adult literacy', value: 'about 96%', unit: 'of people aged 15+', credit: 'World Bank' },
+  { label: 'Urban population', value: 38, approx: true, display: 'about 38%', unit: 'of all residents', credit: 'GSO, 2024' },
+  { label: 'Life expectancy', value: 74, approx: true, display: 'about 74', unit: 'years at birth', credit: 'World Bank, 2023' },
+  { label: 'Adult literacy', value: 96, approx: true, display: 'about 96%', unit: 'of people aged 15+', credit: 'World Bank, 2022' },
   { label: 'Trade surplus', value: 'US$24.8', unit: 'billion, goods', credit: 'Vietnam Customs / GSO, 2024' },
 ];
 
@@ -82,6 +88,12 @@ export const TRADE = {
   imports: 380.8,
   surplus: 24.8,
   credit: 'Vietnam Customs / GSO, 2024',
+  // Exports minus imports is 24.7, not 24.8: the three totals are rounded
+  // independently as published, and the published surplus is the one
+  // computed from the unrounded figures. The note travels with the data so
+  // every place the trade figures appear can explain the tenth.
+  roundingNote:
+    'Exports, imports and the surplus are each rounded as published, so exports minus imports gives US$24.7 billion while the published surplus — computed before rounding — is US$24.8 billion.',
 };
 export const FDI = { registered: 38.2, credit: 'GSO, 2024' };
 
