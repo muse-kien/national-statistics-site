@@ -112,6 +112,9 @@ const dlButtons = (items) =>
 /* ---------------- chart data with tooltips ---------------- */
 
 // Growth bars whose tooltips add the change against the previous year.
+// Every growth chart shares one axis contract: ticks at exactly
+// 0, 2, 4, 6, 8, 10 percent (tickStep: 2 in barChart), so each label
+// names the value of its own gridline instead of rounding it.
 function growthRows() {
   return GROWTH_SERIES.map((g, i) => {
     const prev = GROWTH_SERIES[i - 1];
@@ -146,6 +149,7 @@ export function overviewView() {
   const growth = barChart(growthRows(), {
     height: 230,
     highlightLast: true,
+    tickStep: 2,
     title: 'Real GDP growth, percent a year, 2019 to 2024',
     desc: 'Bar chart of annual real GDP growth in Vietnam, from 7.02 percent in 2019 to 7.09 percent in 2024, with a pandemic dip in 2020 and 2021. Source: GSO.',
   });
@@ -243,6 +247,7 @@ export function populationView() {
 export function economyView() {
   const growth = barChart(growthRows(), {
     highlightLast: true,
+    tickStep: 2,
     title: 'Real GDP growth, percent a year, 2019 to 2024',
     desc: 'Bar chart of annual real GDP growth in Vietnam, from 7.02 percent in 2019 to 7.09 percent in 2024. Source: GSO.',
   });
@@ -407,6 +412,7 @@ function trendChart() {
   }
   return barChart(growthRows(), {
     highlightLast: true,
+    tickStep: 2,
     title: 'Real GDP growth, percent a year, 2019 to 2024',
     desc: 'Bar chart of annual real GDP growth in Vietnam, from 7.02 percent in 2019 to 7.09 percent in 2024. Source: GSO.',
   });

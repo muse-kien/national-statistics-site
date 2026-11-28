@@ -155,6 +155,55 @@ test('lineChart points carry a generous transparent hit target', () => {
   assert.equal(hits.length, 2, 'one r=12 transparent hit circle per point');
 });
 
+// Regression test for the GDP-growth axis calibration bug: the axis drew
+// gridlines at 0, 2.5, 5, 7.5, 10 but labelled them 0, 3, 5, 8, 10 (the
+// labels rounded with toFixed(0)), so most labels lied about the gridline
+// they sat on. Parse the tick labels AND the gridlines out of the markup,
+// rebuild the chart's yOf from a bar of known value, and assert each label
+// equals the value its own gridline maps to.
+test('barChart GDP-growth ticks: every label equals the value of its gridline', () => {
+  const rows = [
+    { label: '2019', value: 7.02, display: '7.02%' },
+    { label: '2020', value: 2.91, display: '2.91%' },
+    { label: '2021', value: 2.56, display: '2.56%' },
+    { label: '2022', value: 8.02, display: '8.02%' },
+    { label: '2023', value: 5.05, display: '5.05%' },
+    { label: '2024', value: 7.09, display: '7.09%' },
+  ];
+  const svg = barChart(rows, { tickStep: 2 });
+
+  // Gridlines are the full-width lines yAxis emits from x=44 to x=632.
+  const gridYs = [...svg.matchAll(/<line x1="44" y1="(-?[\d.]+)" x2="632"/g)].map((m) => parseFloat(m[1]));
+  const ticks = yTicks(svg); // {value: label, y: text baseline}; baseline = gridline y + 4
+  assert.equal(ticks.length, gridYs.length, 'one label per gridline');
+  assert.deepEqual(
+    ticks.map((t) => t.value).sort((a, b) => a - b),
+    [0, 2, 4, 6, 8, 10],
+    'GDP ticks are exactly 0, 2, 4, 6, 8, 10',
+  );
+
+  // Rebuild yOf from the tallest bar (2022, value 8.02): every bar's rect
+  // runs from yOf(its value) down to the shared baseline yOf(0).
+  const bars = [...svg.matchAll(/<rect class="bar" x="[^"]*" y="(-?[\d.]+)" width="[^"]*" height="(-?[\d.]+)"/g)].map(
+    (m) => ({ top: parseFloat(m[1]), height: parseFloat(m[2]) }),
+  );
+  assert.equal(bars.length, rows.length, 'one bar per row');
+  const baseline = bars[0].top + bars[0].height; // yOf(0)
+  const peak = bars[3]; // 2022, 8.02 — the series maximum
+  const valueAt = (y) => (8.02 * (baseline - y)) / (baseline - peak.top);
+
+  const byGrid = [...ticks].sort((a, b) => b.y - a.y); // screen order, bottom first
+  const gridsDesc = [...gridYs].sort((a, b) => b - a);
+  byGrid.forEach((t, i) => {
+    assert.ok(Math.abs(t.y - 4 - gridsDesc[i]) < 0.01, `label ${t.value} sits on gridline y=${gridsDesc[i]}`);
+    const mapped = valueAt(gridsDesc[i]);
+    assert.ok(
+      Math.abs(t.value - mapped) < 0.05,
+      `label ${t.value} must equal the value of its gridline (${mapped.toFixed(2)})`,
+    );
+  });
+});
+
 test('niceCeiling always returns a finite positive ceiling', () => {
   for (const v of [0, -3, NaN, Infinity, -Infinity, undefined]) {
     const c = niceCeiling(v);

@@ -90,9 +90,61 @@ function tipAboveY(labelTop, belowY, height) {
   return Math.max(2, Math.min(belowY, height - 23));
 }
 
+// Line charts get a wrapped tooltip instead of the single-line pill: the
+// pill is capped at TIP_MAX_W wide and the caption folds over as many
+// lines as it needs, so a long line-chart caption ("2020: 98.1 million
+// people (+4.5m since 2015) (World Bank)") stays a compact box near its
+// own point. As a single line it stretched halfway across the plot and
+// ran into the next point's value label — the 2020 pill covered the top
+// of the "100.3" label beside it. The pill's bottom edge clears the
+// point's own value label by TIP_GAP (a touch more than the single-line
+// pill's 10px); if the box would leave the top of the chart it flips
+// below the point, clamped inside the frame, exactly as tipAboveY flips.
+const TIP_MAX_W = 232;
+const TIP_GAP = 14;
+
+// Fold a caption into lines whose estimated width fits the pill: the
+// same 6.9px-per-character estimate tip() sizes its pill with.
+function wrapTipLines(text) {
+  const lines = [];
+  let line = '';
+  for (const word of String(text).split(' ')) {
+    const next = line ? `${line} ${word}` : word;
+    if (line && Math.ceil(next.length * 6.9) + 18 > TIP_MAX_W) {
+      lines.push(line);
+      line = word;
+    } else {
+      line = next;
+    }
+  }
+  if (line) lines.push(line);
+  return lines.length ? lines : [''];
+}
+
+function tipWrapped(x, labelTop, belowY, height, text, width) {
+  const lines = wrapTipLines(text);
+  const w = Math.min(width - 4, Math.max(...lines.map((l) => Math.ceil(l.length * 6.9) + 18)));
+  const h = lines.length * 14 + 7; // one line keeps the classic 21px pill
+  const cx = Math.max(w / 2 + 2, Math.min(width - w / 2 - 2, x));
+  let y = labelTop - TIP_GAP - h;
+  if (y < 2) y = Math.max(2, Math.min(belowY, height - h - 2));
+  const tspans = lines
+    .map((l, i) => `<tspan x="${cx.toFixed(1)}"${i ? ' dy="14"' : ''}>${escapeHtml(l)}</tspan>`)
+    .join('');
+  return `<g class="tip" aria-hidden="true"><rect x="${(cx - w / 2).toFixed(1)}" y="${y.toFixed(1)}" width="${w}" height="${h}" rx="4"/><text x="${cx.toFixed(1)}" y="${(y + 14.5).toFixed(1)}" text-anchor="middle">${tspans}</text></g>`;
+}
+
 // Vertical bar chart. rows: [{label, value, display, tip?}]. `display` is
 // the text printed above each bar; the y axis runs 0..niceCeiling(max).
-export function barChart(rows, { height = 250, color = RED, highlightLast = false, title = 'Bar chart', desc = '' } = {}) {
+// With `tickStep`, the axis ticks are exact multiples of the step (0,
+// step, 2*step, ... up to the ceiling) instead of five evenly spaced
+// values, so a label always names the value of its own gridline — five
+// even ticks on a 0..10 axis land on 2.5 and 7.5, which a whole-number
+// label can only round into a lie (0, 3, 5, 8, 10).
+export function barChart(
+  rows,
+  { height = 250, color = RED, highlightLast = false, tickStep = 0, title = 'Bar chart', desc = '' } = {},
+) {
   const width = 640;
   if (!Array.isArray(rows) || rows.length === 0) return emptyChart(width, height, 'chart', title, desc);
   const top = 26;
@@ -121,9 +173,13 @@ export function barChart(rows, { height = 250, color = RED, highlightLast = fals
     );
     bars += `<text x="${cx}" y="${bottom + 18}" text-anchor="middle" font-size="11.5" fill="${INK}">${escapeHtml(row.label)}</text>`;
   });
+  const tickList =
+    Number.isFinite(tickStep) && tickStep > 0
+      ? Array.from({ length: Math.floor(max / tickStep + 1e-9) + 1 }, (_, i) => i * tickStep)
+      : tickValues(0, max);
   const axis = yAxis(
     width,
-    tickValues(0, max).map((v) => ({ y: yOf(v), label: v.toFixed(max < 10 ? 1 : 0) })),
+    tickList.map((v) => ({ y: yOf(v), label: v.toFixed(max < 10 ? 1 : 0) })),
   );
   return `${svgOpen(width, height, 'chart', title, desc)}${axis}${bars}</svg>`;
 }
@@ -161,8 +217,8 @@ export function lineChart(points, { height = 260, color = NAVY, yMin = 0, format
   points.forEach((p, i) => {
     const tipText = p.tip ?? `${p.x}: ${p.display}`;
     // The value label sits above the point (baseline yOf - 11, top edge
-    // about yOf - 23); the tooltip clears it, or flips below the point.
-    const tipY = tipAboveY(yOf(p.y) - 23, yOf(p.y) + 14, height);
+    // about yOf - 23); the wrapped tooltip clears it, or flips below the
+    // point.
     dots += mark(
       tipText,
       // A wide transparent hit circle on top of the visible dot carries
@@ -170,7 +226,7 @@ export function lineChart(points, { height = 260, color = NAVY, yMin = 0, format
       // with mouse, touch or Tab.
       `<circle class="dot" cx="${xAt(i)}" cy="${yOf(p.y)}" r="4.5" fill="#fff" stroke="${color}" stroke-width="2.5"/>` +
         `<circle class="hit" cx="${xAt(i)}" cy="${yOf(p.y)}" r="12" fill="transparent"/>` +
-        tip(xAt(i), tipY, tipText, width),
+        tipWrapped(xAt(i), yOf(p.y) - 23, yOf(p.y) + 14, height, tipText, width),
     );
     dots += `<text x="${xAt(i)}" y="${yOf(p.y) - 11}" text-anchor="middle" font-size="12" font-weight="700" fill="${INK}">${escapeHtml(p.display)}</text>`;
     dots += `<text x="${xAt(i)}" y="${bottom + 18}" text-anchor="middle" font-size="11.5" fill="${INK}">${escapeHtml(p.x)}</text>`;
