@@ -67,18 +67,21 @@ export const AGE_BANDS = [
 export const URBAN_RURAL = { urban: 38, rural: 62, credit: 'GSO, 2024' };
 
 // The ten most populous provinces and provincial cities, population in
-// millions (GSO 2024 estimates, rounded), with the region each belongs to.
+// millions, with the region each belongs to. Source: Niên giám Thống kê
+// 2024 (the GSO statistical yearbook), Table 21, preliminary 2024 counts
+// in thousands, converted to millions and rounded to one decimal — one
+// source and one rounding rule for the whole table.
 export const PROVINCES = [
-  { name: 'Ho Chi Minh City', region: 'Southeast', millions: 9.6 },
+  { name: 'Ho Chi Minh City', region: 'Southeast', millions: 9.5 },
   { name: 'Hanoi', region: 'Red River Delta', millions: 8.7 },
   { name: 'Thanh Hoa', region: 'North Central', millions: 3.8 },
-  { name: 'Nghe An', region: 'North Central', millions: 3.4 },
-  { name: 'Dong Nai', region: 'Southeast', millions: 3.3 },
+  { name: 'Nghe An', region: 'North Central', millions: 3.5 },
+  { name: 'Dong Nai', region: 'Southeast', millions: 3.4 },
   { name: 'Binh Duong', region: 'Southeast', millions: 2.9 },
   { name: 'Hai Phong', region: 'Red River Delta', millions: 2.1 },
-  { name: 'Bac Giang', region: 'Northeast', millions: 1.9 },
-  { name: 'Bac Ninh', region: 'Red River Delta', millions: 1.5 },
-  { name: 'Da Nang', region: 'South Central Coast', millions: 1.3 },
+  { name: 'Hai Duong', region: 'Red River Delta', millions: 2.0 },
+  { name: 'Bac Giang', region: 'Northeast', millions: 2.0 },
+  { name: 'Dak Lak', region: 'Central Highlands', millions: 1.9 },
 ];
 
 // Goods trade and investment, 2024 (Vietnam Customs / GSO for trade,
@@ -97,17 +100,20 @@ export const TRADE = {
 };
 export const FDI = { registered: 38.2, credit: 'GSO, 2024' };
 
-// GDP per person across ASEAN, US dollars (World Bank, 2024, rounded).
+// GDP per person across all ten ASEAN members, US dollars (World Bank
+// series NY.GDP.PCAP.CD, 2024), rounded to the nearest hundred — except
+// Vietnam, which keeps its exact figure as everywhere else on the site.
 export const ASEAN_GDP_PER_CAPITA = [
-  { country: 'Singapore', usd: 90700 },
-  { country: 'Malaysia', usd: 13900 },
-  { country: 'Thailand', usd: 7800 },
-  { country: 'Indonesia', usd: 5000 },
+  { country: 'Singapore', usd: 94900 },
+  { country: 'Brunei', usd: 33200 },
+  { country: 'Malaysia', usd: 11900 },
+  { country: 'Thailand', usd: 7400 },
+  { country: 'Indonesia', usd: 4900 },
   { country: 'Vietnam', usd: 4717 },
-  { country: 'Philippines', usd: 4100 },
-  { country: 'Laos', usd: 2900 },
+  { country: 'Philippines', usd: 4000 },
   { country: 'Cambodia', usd: 2600 },
-  { country: 'Myanmar', usd: 1200 },
+  { country: 'Laos', usd: 2100 },
+  { country: 'Myanmar', usd: 1400 },
 ];
 
 // Milestones the Trends page walks through.

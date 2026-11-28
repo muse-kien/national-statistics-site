@@ -98,6 +98,43 @@ test('PROVINCES names are unique and the data is valid', () => {
   }
 });
 
+test('PROVINCES is exactly the Niên giám 2024 Table 21 top ten, one rounding rule', () => {
+  assert.equal(PROVINCES.length, 10, 'exactly ten provinces');
+  const names = PROVINCES.map((p) => p.name);
+  assert.ok(names.includes('Hai Duong'), 'Hai Duong is in the top ten');
+  assert.ok(names.includes('Dak Lak'), 'Dak Lak is in the top ten');
+  assert.ok(!names.includes('Bac Ninh'), 'Bac Ninh is not in the top ten');
+  assert.ok(!names.includes('Da Nang'), 'Da Nang is not in the top ten');
+  for (let i = 1; i < PROVINCES.length; i++) {
+    assert.ok(
+      PROVINCES[i].millions <= PROVINCES[i - 1].millions,
+      `values non-increasing at index ${i} (${PROVINCES[i - 1].name} -> ${PROVINCES[i].name})`,
+    );
+  }
+  assert.equal(PROVINCES[0].millions, 9.5, 'Ho Chi Minh City rounds to 9.5');
+  assert.equal(PROVINCES[PROVINCES.length - 1].millions, 1.9, 'Dak Lak rounds to 1.9');
+  assert.equal(PROVINCES.find((p) => p.name === 'Hai Duong').region, 'Red River Delta');
+  assert.equal(PROVINCES.find((p) => p.name === 'Dak Lak').region, 'Central Highlands');
+});
+
+test('ASEAN_GDP_PER_CAPITA covers all ten members, Brunei second, Vietnam sixth', () => {
+  assert.equal(ASEAN_GDP_PER_CAPITA.length, 10, 'all ten ASEAN members');
+  assert.equal(ASEAN_GDP_PER_CAPITA[0].country, 'Singapore');
+  assert.equal(ASEAN_GDP_PER_CAPITA[0].usd, 94900, 'Singapore is US$94,900');
+  assert.equal(ASEAN_GDP_PER_CAPITA[1].country, 'Brunei', 'Brunei is second');
+  assert.equal(ASEAN_GDP_PER_CAPITA[1].usd, 33200, 'Brunei is US$33,200');
+  assert.equal(ASEAN_GDP_PER_CAPITA[5].country, 'Vietnam', 'Vietnam is sixth (index 5)');
+  assert.equal(ASEAN_GDP_PER_CAPITA[5].usd, 4717, 'Vietnam keeps its exact US$4,717');
+  assert.equal(ASEAN_GDP_PER_CAPITA[9].country, 'Myanmar');
+  assert.equal(ASEAN_GDP_PER_CAPITA[9].usd, 1400, 'Myanmar is last at US$1,400');
+  for (let i = 1; i < ASEAN_GDP_PER_CAPITA.length; i++) {
+    assert.ok(
+      ASEAN_GDP_PER_CAPITA[i].usd <= ASEAN_GDP_PER_CAPITA[i - 1].usd,
+      `values non-increasing at index ${i} (${ASEAN_GDP_PER_CAPITA[i - 1].country} -> ${ASEAN_GDP_PER_CAPITA[i].country})`,
+    );
+  }
+});
+
 test('every publisher cited in the series data matches PUBLISHERS', () => {
   for (const p of POPULATION_SERIES) {
     assert.ok(KNOWN_PUBLISHERS.has(p.credit), `population ${p.year} cites "${p.credit}"`);

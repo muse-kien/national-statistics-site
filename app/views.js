@@ -160,7 +160,7 @@ export function overviewView() {
       display: p.millions.toFixed(1) + 'm',
       tip: `${p.name} (${p.region}): ${p.millions.toFixed(1)} million people (GSO, 2024)`,
     })),
-    { title: 'Five largest provinces by population, millions', desc: 'Ho Chi Minh City is largest at 9.6 million, then Hanoi at 8.7 million. Source: GSO, 2024.' },
+    { title: 'Five largest provinces by population, millions', desc: 'Ho Chi Minh City is largest at 9.5 million, then Hanoi at 8.7 million. Source: GSO, 2024.' },
   );
   return `
   <header class="page-head">
@@ -277,7 +277,7 @@ export function economyView() {
     <section class="panel">
       <h3>An economy that sells to the world</h3>
       <p>Exports of goods brought in <strong>US$405.5 billion</strong> in 2024 against US$380.8 billion of imports, a surplus of about <strong>US$24.8 billion</strong> (Vietnam Customs / GSO, 2024). Phones, computers, machinery, garments and footwear lead the export list.</p>
-      <p>Foreign investors registered <strong>US$38.2 billion</strong> of new direct investment in 2024 (GSO), much of it in the electronics corridors of Bac Ninh, Bac Giang, Hai Phong and the Southeast — the same provinces that top the population table in <a href="#/regions">Regions</a>.</p>
+      <p>Foreign investors registered <strong>US$38.2 billion</strong> of new direct investment in 2024 (GSO), much of it in the electronics corridors of Bac Ninh, Bac Giang, Hai Phong and the Southeast — Bac Giang and Hai Phong also appear in the population table in <a href="#/regions">Regions</a>.</p>
     </section>
   </div>`;
 }
@@ -495,7 +495,7 @@ function compareChart() {
     {
       color: '#33507f',
       title: 'GDP per capita across ASEAN, US dollars, 2024',
-      desc: 'Singapore is highest at US$90,700 per person; Vietnam is fifth at US$4,717. Source: World Bank, 2024.',
+      desc: 'Singapore is highest at US$94,900 per person; Vietnam is sixth at US$4,717. Source: World Bank, 2024.',
     },
   );
 }
@@ -504,7 +504,7 @@ export function compareView() {
   return `
   <header class="page-head">
     <h2>Vietnam among its neighbours</h2>
-    <p class="lede">Income per person across Southeast Asia in 2024. Vietnam, at <strong>US$4,717</strong>, sits in the middle of ASEAN — ahead of the Philippines, Laos, Cambodia and Myanmar, behind Indonesia, Thailand, Malaysia and the city-state of Singapore.</p>
+    <p class="lede">Income per person across Southeast Asia in 2024. Vietnam, at <strong>US$4,717</strong>, sits in the middle of ASEAN — ahead of the Philippines, Cambodia, Laos and Myanmar, behind Indonesia, Thailand, Malaysia, Brunei and the city-state of Singapore.</p>
   </header>
   <section class="panel">
     <h3>GDP per capita, US dollars, 2024</h3>
@@ -513,7 +513,7 @@ export function compareView() {
       <button type="button" class="toggle" data-opt="order">Order: richest first</button>
     </div>
     <div id="compare-chart">${compareChart()}</div>
-    <p class="credit">Source: World Bank, 2024, rounded. Vietnam is drawn in red. Singapore's income per person is about nineteen times Vietnam's, which flattens every other bar on a linear scale — switch to the logarithmic scale to compare the rest of the field.</p>
+    <p class="credit">Source: World Bank, 2024, rounded. Vietnam is drawn in red. Singapore's income per person is about twenty times Vietnam's, which flattens every other bar on a linear scale — switch to the logarithmic scale to compare the rest of the field.</p>
     ${dlButtons([
       ['asean-csv', 'Download ASEAN table (CSV)'],
       ['asean-json', 'Download ASEAN table (JSON)'],
@@ -521,7 +521,7 @@ export function compareView() {
   </section>
   <section class="panel">
     <h3>What the gap means</h3>
-    <p>Vietnam's income per person has climbed past the Philippines and is closing on Indonesia's US$5,000. At the 7.09% growth recorded in 2024 (GSO), incomes double in roughly a decade if the pace holds — the arithmetic behind the country's upper-middle-income ambitions. The figures here are in current US dollars, so exchange-rate moves show up in them as well as real growth.</p>
+    <p>Vietnam's income per person has climbed past the Philippines and is closing on Indonesia's US$4,900. At the 7.09% growth recorded in 2024 (GSO), incomes double in roughly a decade if the pace holds — the arithmetic behind the country's upper-middle-income ambitions. The figures here are in current US dollars, so exchange-rate moves show up in them as well as real growth.</p>
   </section>`;
 }
 
