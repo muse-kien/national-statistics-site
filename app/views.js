@@ -189,6 +189,7 @@ export function overviewView() {
 export function populationView() {
   const line = lineChart(populationPoints(), {
     yMin: 80,
+    tickStep: 5,
     formatY: (v) => v.toFixed(0) + 'm',
     title: 'Population of Vietnam by year, millions, 2010 to 2024',
     desc: 'Line chart of population rising from 88.4 million in 2010 to 101.0 million in 2024. Sources: World Bank to 2023, GSO for 2024.',
@@ -405,6 +406,7 @@ function trendChart() {
   if (trendMode === 'population') {
     return lineChart(populationPoints(), {
       yMin: 80,
+      tickStep: 5,
       formatY: (v) => v.toFixed(0) + 'm',
       title: 'Population of Vietnam by year, millions, 2010 to 2024',
       desc: 'Line chart of population rising from 88.4 million in 2010 to 101.0 million in 2024. Sources: World Bank to 2023, GSO for 2024.',

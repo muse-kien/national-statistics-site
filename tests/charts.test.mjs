@@ -205,6 +205,37 @@ test('barChart GDP-growth ticks: every label equals the value of its gridline', 
   });
 });
 
+// Regression test for the population-axis rounding lie: with the default
+// five evenly spaced ticks from 80 to 105, the gridlines sit at 86.25,
+// 92.5 and 98.75 but the labels round to 86/93/99 — the same class of
+// bug as the GDP-growth axis (2.5 labelled "3"). With tickStep 5 the
+// ticks are exact multiples of 5 from yMin, so every label equals the
+// value of its own gridline.
+test('lineChart population ticks: every label equals the value of its gridline', () => {
+  const svg = lineChart(
+    [
+      { x: '2010', y: 88.4, display: '88.4' },
+      { x: '2020', y: 98.1, display: '98.1' },
+      { x: '2024', y: 101.0, display: '101.0' },
+    ],
+    { yMin: 80, tickStep: 5, formatY: (v) => v.toFixed(0) + 'm' },
+  );
+  const ticks = yTicks(svg);
+  assert.deepEqual(
+    ticks.map((t) => t.value).sort((a, b) => a - b),
+    [80, 85, 90, 95, 100, 105],
+    'population ticks are exactly 80, 85, 90, 95, 100, 105',
+  );
+  assert.ok(!svg.includes('>86m<') && !svg.includes('>93m<') && !svg.includes('>99m<'), 'no rounded-off labels survive');
+  const gridYs = [...svg.matchAll(/<line x1="44" y1="(-?[\d.]+)" x2="632"/g)].map((m) => parseFloat(m[1]));
+  assert.equal(ticks.length, gridYs.length, 'one label per gridline');
+  const byGrid = [...ticks].sort((a, b) => b.y - a.y);
+  const gridsDesc = [...gridYs].sort((a, b) => b - a);
+  byGrid.forEach((t, i) => {
+    assert.ok(Math.abs(t.y - 4 - gridsDesc[i]) < 0.01, `label ${t.value} sits on gridline y=${gridsDesc[i]}`);
+  });
+});
+
 // The population points exactly as views.js builds them (delta against
 // the previous point in the tooltip), for the line chart both the
 // #/population view and the #/trends view (population mode) render with

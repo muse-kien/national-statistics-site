@@ -223,7 +223,7 @@ export function barChart(
 // Line chart with a soft area fill. points: [{x, y, display, tip?}] where x
 // is a year label; the y axis starts at yMin so growth in the line is
 // visible.
-export function lineChart(points, { height = 260, color = NAVY, yMin = 0, formatY = (v) => v, title = 'Line chart', desc = '' } = {}) {
+export function lineChart(points, { height = 260, color = NAVY, yMin = 0, tickStep = 0, formatY = (v) => v, title = 'Line chart', desc = '' } = {}) {
   const width = 640;
   if (!Array.isArray(points) || points.length === 0) return emptyChart(width, height, 'chart', title, desc);
   const top = 24;
@@ -238,9 +238,18 @@ export function lineChart(points, { height = 260, color = NAVY, yMin = 0, format
   const xAt = (i) => (points.length === 1 ? (left + right) / 2 : left + ((right - left) * i) / (points.length - 1));
   // The one y mapping for this chart: axis, path and points all use it.
   const yOf = (v) => bottom - ((num(v) - yMin) / span) * (bottom - top);
+  // With tickStep, ticks are exact multiples of the step from yMin (80,
+  // 85, 90, 95, 100, 105), so a whole-number label can never lie about
+  // its gridline — the same rounding lie the GDP-growth axis had (2.5
+  // labelled "3"). Without it, five evenly spaced ticks (86.25, 92.5,
+  // 98.75) round to 86/93/99 while the gridlines sit a quarter-million off.
+  const tickList =
+    Number.isFinite(tickStep) && tickStep > 0
+      ? Array.from({ length: Math.floor((max - yMin) / tickStep + 1e-9) + 1 }, (_, i) => yMin + i * tickStep)
+      : tickValues(yMin, max);
   const axis = yAxis(
     width,
-    tickValues(yMin, max).map((v) => ({ y: yOf(v), label: formatY(v) })),
+    tickList.map((v) => ({ y: yOf(v), label: formatY(v) })),
   );
   let path = '';
   let area = '';
