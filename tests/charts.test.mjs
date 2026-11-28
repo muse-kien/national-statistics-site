@@ -9,6 +9,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { barChart, lineChart, hbarChart, pyramidChart, donutChart, niceCeiling } from '../app/charts.js';
+import { POPULATION_SERIES } from '../app/data.js';
 
 function assertAccessibleSvg(svg) {
   assert.ok(svg.startsWith('<svg'), 'output is an svg element');
@@ -201,6 +202,82 @@ test('barChart GDP-growth ticks: every label equals the value of its gridline', 
       Math.abs(t.value - mapped) < 0.05,
       `label ${t.value} must equal the value of its gridline (${mapped.toFixed(2)})`,
     );
+  });
+});
+
+// The population points exactly as views.js builds them (delta against
+// the previous point in the tooltip), for the line chart both the
+// #/population view and the #/trends view (population mode) render with
+// the same options.
+function populationPoints() {
+  return POPULATION_SERIES.map((p, i) => {
+    const prev = POPULATION_SERIES[i - 1];
+    const delta = prev ? ` (+${(p.millions - prev.millions).toFixed(1)}m since ${prev.year})` : '';
+    return {
+      x: String(p.year),
+      y: p.millions,
+      display: p.millions.toFixed(1),
+      tip: `${p.year}: ${p.millions.toFixed(1)} million people${delta} (${p.credit})`,
+    };
+  });
+}
+
+// Tooltip pill rects in document order (one per point, in point order).
+function tipRects(svg) {
+  return [...svg.matchAll(/<g class="tip" aria-hidden="true"><rect x="(-?[\d.]+)" y="(-?[\d.]+)" width="(-?[\d.]+)" height="(-?[\d.]+)"/g)].map(
+    (m) => ({
+      x0: parseFloat(m[1]),
+      y0: parseFloat(m[2]),
+      x1: parseFloat(m[1]) + parseFloat(m[3]),
+      y1: parseFloat(m[2]) + parseFloat(m[4]),
+    }),
+  );
+}
+
+// Value-label boxes under the same model the renderer scores tooltip
+// placements against: the label text is centred on its point at
+// font-size 12 with its baseline 11 units above the point, so the box
+// runs baseline-12..baseline+3 and about 7.5 units per character.
+function valueLabelBoxes(svg) {
+  return [...svg.matchAll(/<text x="(-?[\d.]+)" y="(-?[\d.]+)" text-anchor="middle" font-size="12" font-weight="700"[^>]*>([^<]+)<\/text>/g)].map(
+    (m) => {
+      const cx = parseFloat(m[1]);
+      const baseline = parseFloat(m[2]);
+      const w = m[3].length * 7.5;
+      return { text: m[3], x0: cx - w / 2, y0: baseline - 12, x1: cx + w / 2, y1: baseline + 3 };
+    },
+  );
+}
+
+const boxOverlap = (a, b) => {
+  const dx = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0);
+  const dy = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0);
+  return dx > 0 && dy > 0 ? dx * dy : 0;
+};
+
+// Regression test for the line-chart tooltip collisions: placement used
+// to be fixed above the point, so the 2010 pill sat on the neighbouring
+// "93.6" label (worse after the pill learned to wrap: ~17 units of
+// vertical overlap). Placement is now collision-aware; EVERY point's
+// pill must clear EVERY value label, not just the reported pair.
+test('lineChart tooltips never overlap a value label (population series)', () => {
+  const svg = lineChart(populationPoints(), {
+    yMin: 80,
+    formatY: (v) => v.toFixed(0) + 'm',
+    title: 'Population of Vietnam by year, millions, 2010 to 2024',
+  });
+  const tips = tipRects(svg);
+  const labels = valueLabelBoxes(svg);
+  assert.equal(tips.length, POPULATION_SERIES.length, 'one tooltip per point');
+  assert.equal(labels.length, POPULATION_SERIES.length, 'one value label per point');
+  tips.forEach((tip, i) => {
+    labels.forEach((label) => {
+      assert.equal(
+        boxOverlap(tip, label),
+        0,
+        `tooltip for ${POPULATION_SERIES[i].year} overlaps the "${label.text}" value label`,
+      );
+    });
   });
 });
 

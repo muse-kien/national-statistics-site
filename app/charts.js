@@ -96,10 +96,9 @@ function tipAboveY(labelTop, belowY, height) {
 // people (+4.5m since 2015) (World Bank)") stays a compact box near its
 // own point. As a single line it stretched halfway across the plot and
 // ran into the next point's value label — the 2020 pill covered the top
-// of the "100.3" label beside it. The pill's bottom edge clears the
-// point's own value label by TIP_GAP (a touch more than the single-line
-// pill's 10px); if the box would leave the top of the chart it flips
-// below the point, clamped inside the frame, exactly as tipAboveY flips.
+// of the "100.3" label beside it. Above the point the pill's bottom edge
+// clears the point's own value label by TIP_GAP (a touch more than the
+// single-line pill's 10px).
 const TIP_MAX_W = 232;
 const TIP_GAP = 14;
 
@@ -121,13 +120,50 @@ function wrapTipLines(text) {
   return lines.length ? lines : [''];
 }
 
-function tipWrapped(x, labelTop, belowY, height, text, width) {
+// Overlap area of two {x0, y0, x1, y1} boxes; 0 when they only touch.
+function overlapArea(a, b) {
+  const dx = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0);
+  const dy = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0);
+  return dx > 0 && dy > 0 ? dx * dy : 0;
+}
+
+// A wrapped tooltip whose placement is chosen, not fixed. No single
+// spot works for every point of a line: above the first point of a
+// rising series sits the second point's value label, while the space
+// below the line there is empty (and the wrapped 2010 pill did cover
+// the "93.6" label). So the pill tries six candidate spots around its
+// point — above centre first, then below centre, then the offset
+// corners — each clamped inside the frame, and takes the first whose
+// total overlap with the caller's obstacles (every value label's box
+// and a small box around every other point, all known at render time)
+// is zero; if none is fully clear, the least-overlapping candidate
+// wins, ties broken by the preference order.
+function tipWrapped(px, labelTop, belowY, height, text, width, obstacles) {
   const lines = wrapTipLines(text);
   const w = Math.min(width - 4, Math.max(...lines.map((l) => Math.ceil(l.length * 6.9) + 18)));
   const h = lines.length * 14 + 7; // one line keeps the classic 21px pill
-  const cx = Math.max(w / 2 + 2, Math.min(width - w / 2 - 2, x));
-  let y = labelTop - TIP_GAP - h;
-  if (y < 2) y = Math.max(2, Math.min(belowY, height - h - 2));
+  const clampCx = (cx) => Math.max(w / 2 + 2, Math.min(width - w / 2 - 2, cx));
+  const clampY = (y) => Math.max(2, Math.min(y, height - h - 2));
+  const aboveY = labelTop - TIP_GAP - h;
+  const candidates = [
+    { cx: clampCx(px), y: aboveY },
+    { cx: clampCx(px), y: belowY },
+    { cx: clampCx(px - 10 - w / 2), y: aboveY },
+    { cx: clampCx(px + 10 + w / 2), y: aboveY },
+    { cx: clampCx(px - 10 - w / 2), y: belowY },
+    { cx: clampCx(px + 10 + w / 2), y: belowY },
+  ];
+  let best = null;
+  for (const c of candidates) {
+    const y = clampY(c.y);
+    const rect = { x0: c.cx - w / 2, y0: y, x1: c.cx + w / 2, y1: y + h };
+    let area = 0;
+    for (const o of obstacles) area += overlapArea(rect, o);
+    if (best === null || area < best.area) best = { cx: c.cx, y, area };
+    if (area === 0) break;
+  }
+  const cx = best.cx;
+  const y = best.y;
   const tspans = lines
     .map((l, i) => `<tspan x="${cx.toFixed(1)}"${i ? ' dy="14"' : ''}>${escapeHtml(l)}</tspan>`)
     .join('');
@@ -213,12 +249,29 @@ export function lineChart(points, { height = 260, color = NAVY, yMin = 0, format
     area += `${i === 0 ? `M${xAt(i)},${bottom} L` : 'L'}${xAt(i).toFixed(1)},${yOf(p.y).toFixed(1)} `;
   });
   area += `L${xAt(points.length - 1)},${bottom} Z`;
+  // Tooltip obstacles, known in full at render time: the box of every
+  // value label (centred on its point; baseline yOf - 11 at font-size
+  // 12, so the glyphs span about yOf-23..yOf-8 and ~7.5px per character)
+  // and a small box around every point's marker. tipWrapped scores its
+  // candidate placements against these so a pill never covers a label
+  // or a neighbouring point.
+  const labelBoxes = points.map((p, i) => {
+    const lw = String(p.display).length * 7.5;
+    return { x0: xAt(i) - lw / 2, y0: yOf(p.y) - 23, x1: xAt(i) + lw / 2, y1: yOf(p.y) - 8 };
+  });
+  const pointBoxes = points.map((p, i) => ({
+    x0: xAt(i) - 8,
+    y0: yOf(p.y) - 8,
+    x1: xAt(i) + 8,
+    y1: yOf(p.y) + 8,
+  }));
   let dots = '';
   points.forEach((p, i) => {
     const tipText = p.tip ?? `${p.x}: ${p.display}`;
     // The value label sits above the point (baseline yOf - 11, top edge
-    // about yOf - 23); the wrapped tooltip clears it, or flips below the
-    // point.
+    // about yOf - 23); the wrapped tooltip picks whichever candidate
+    // spot around the point clears every label and neighbouring point.
+    const obstacles = labelBoxes.concat(pointBoxes.filter((_, j) => j !== i));
     dots += mark(
       tipText,
       // A wide transparent hit circle on top of the visible dot carries
@@ -226,7 +279,7 @@ export function lineChart(points, { height = 260, color = NAVY, yMin = 0, format
       // with mouse, touch or Tab.
       `<circle class="dot" cx="${xAt(i)}" cy="${yOf(p.y)}" r="4.5" fill="#fff" stroke="${color}" stroke-width="2.5"/>` +
         `<circle class="hit" cx="${xAt(i)}" cy="${yOf(p.y)}" r="12" fill="transparent"/>` +
-        tipWrapped(xAt(i), yOf(p.y) - 23, yOf(p.y) + 14, height, tipText, width),
+        tipWrapped(xAt(i), yOf(p.y) - 23, yOf(p.y) + 14, height, tipText, width, obstacles),
     );
     dots += `<text x="${xAt(i)}" y="${yOf(p.y) - 11}" text-anchor="middle" font-size="12" font-weight="700" fill="${INK}">${escapeHtml(p.display)}</text>`;
     dots += `<text x="${xAt(i)}" y="${bottom + 18}" text-anchor="middle" font-size="11.5" fill="${INK}">${escapeHtml(p.x)}</text>`;
