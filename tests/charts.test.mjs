@@ -86,6 +86,75 @@ test('chart text is escaped, not interpolated raw', () => {
   assert.ok(svg.includes('x &lt; y'), 'title is escaped');
 });
 
+// The y-axis tick labels are the right-aligned texts at x="38" that
+// gridlines emit. Parse them back out of the SVG so the axis direction is
+// tested on the markup itself, not on the arithmetic that produced it.
+function yTicks(svg) {
+  const out = [];
+  const re = /<text x="38" y="(-?[\d.]+)" text-anchor="end"[^>]*>([^<]+)<\/text>/g;
+  let m;
+  while ((m = re.exec(svg)) !== null) {
+    const value = parseFloat(m[2]);
+    if (Number.isFinite(value)) out.push({ value, y: parseFloat(m[1]) });
+  }
+  return out;
+}
+
+// Regression test for the inverted-axis bug: on screen, a larger value
+// must sit HIGHER (smaller y) than a smaller value, for every tick pair.
+function assertAxisIncreasesUpward(svg, name) {
+  const ticks = yTicks(svg);
+  assert.ok(ticks.length >= 3, `${name}: expected at least 3 y-axis ticks, got ${ticks.length}`);
+  const byValue = [...ticks].sort((a, b) => a.value - b.value);
+  for (let i = 1; i < byValue.length; i++) {
+    assert.ok(
+      byValue[i].y < byValue[i - 1].y,
+      `${name}: tick ${byValue[i].value} at y=${byValue[i].y} must be above tick ${byValue[i - 1].value} at y=${byValue[i - 1].y}`,
+    );
+  }
+  // The smallest tick labels the bottom of the plot, the largest the top.
+  assert.equal(Math.max(...ticks.map((t) => t.y)), byValue[0].y, `${name}: smallest value is the lowest label`);
+  assert.equal(Math.min(...ticks.map((t) => t.y)), byValue[byValue.length - 1].y, `${name}: largest value is the highest label`);
+}
+
+test('barChart y-axis increases upward (largest tick at the top)', () => {
+  const svg = barChart([
+    { label: '2019', value: 7.02, display: '7.02%' },
+    { label: '2020', value: 2.91, display: '2.91%' },
+    { label: '2024', value: 7.09, display: '7.09%' },
+  ]);
+  assertAxisIncreasesUpward(svg, 'barChart');
+});
+
+test('lineChart y-axis increases upward with a truncated axis', () => {
+  const svg = lineChart(
+    [
+      { x: '2010', y: 88.4, display: '88.4' },
+      { x: '2020', y: 98.1, display: '98.1' },
+      { x: '2024', y: 101.0, display: '101.0' },
+    ],
+    { yMin: 80 },
+  );
+  assertAxisIncreasesUpward(svg, 'lineChart (truncated)');
+});
+
+test('lineChart y-axis increases upward from zero', () => {
+  const svg = lineChart([
+    { x: 'a', y: 3, display: '3' },
+    { x: 'b', y: 9, display: '9' },
+  ]);
+  assertAxisIncreasesUpward(svg, 'lineChart (from zero)');
+});
+
+test('lineChart points carry a generous transparent hit target', () => {
+  const svg = lineChart([
+    { x: '2010', y: 88.4, display: '88.4' },
+    { x: '2024', y: 101.0, display: '101.0' },
+  ]);
+  const hits = svg.match(/<circle class="hit"[^>]*r="12"[^>]*fill="transparent"/g) ?? [];
+  assert.equal(hits.length, 2, 'one r=12 transparent hit circle per point');
+});
+
 test('niceCeiling always returns a finite positive ceiling', () => {
   for (const v of [0, -3, NaN, Infinity, -Infinity, undefined]) {
     const c = niceCeiling(v);

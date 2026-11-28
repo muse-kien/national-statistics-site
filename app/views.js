@@ -46,11 +46,10 @@ function panel(title, bodyHtml, credit) {
   </section>`;
 }
 
-/* ---------------- downloads (Phase 2: offline export) ---------------- */
+/* ---------------- downloads ---------------- */
 
-// Every dataset on the site, downloadable as CSV or JSON. The downloads
-// are built from data.js in the browser and saved through a Blob — the
-// site stays fully offline and nothing is uploaded.
+// Datasets downloadable as CSV or JSON, built from data.js in the browser
+// and saved through a Blob — the site stays fully offline.
 const DOWNLOADS = {
   'provinces-csv': () =>
     downloadCsv('vietstat-provinces.csv', [
@@ -272,7 +271,6 @@ export function economyView() {
     <section class="panel">
       <h3>An economy that sells to the world</h3>
       <p>Exports of goods brought in <strong>US$405.5 billion</strong> in 2024 against US$380.8 billion of imports, a surplus of about <strong>US$24.8 billion</strong> (Vietnam Customs / GSO, 2024). Phones, computers, machinery, garments and footwear lead the export list.</p>
-      <p class="note">${esc(TRADE.roundingNote)}</p>
       <p>Foreign investors registered <strong>US$38.2 billion</strong> of new direct investment in 2024 (GSO), much of it in the electronics corridors of Bac Ninh, Bac Giang, Hai Phong and the Southeast — the same provinces that top the population table in <a href="#/regions">Regions</a>.</p>
     </section>
   </div>`;

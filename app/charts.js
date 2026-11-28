@@ -1,20 +1,12 @@
 // charts.js — small hand-drawn SVG charts, built as strings.
 //
-// Every chart is plain SVG markup generated here: no chart library, no
-// canvas, no images. Each function takes tidy data and returns an <svg>
-// string the views drop into the page. Charts scale to their container
-// through the viewBox, so the same markup works on a desktop and a phone.
-//
-// Accessibility and safety, by construction:
-//   - every <svg> carries role="img", an aria-label and a <title> (plus a
-//     short <desc> where the caller provides one);
-//   - every text string interpolated into the markup is escaped;
-//   - bars and points are focusable marks (class "mark", tabindex 0) whose
-//     aria-label and hover/focus tooltip give the exact value, so nothing
-//     depends on reading the axis alone;
-//   - non-finite and non-positive inputs are sanitised before they reach
-//     any arithmetic, so a chart can render "no data" but can never emit
-//     NaN or Infinity into the page.
+// No chart library, no canvas: each function takes tidy data and returns
+// an <svg> string. Every chart carries role="img", an aria-label and a
+// <title>; interpolated text is escaped; bars and points are focusable
+// marks (class "mark") whose tooltip and aria-label give the exact value;
+// and inputs are sanitised so a chart can render "no data" but never emit
+// NaN or Infinity. Each chart maps values to screen y through ONE yOf()
+// used for its axis, its bars and its points alike.
 
 import { escapeHtml } from './util.js';
 
@@ -58,9 +50,10 @@ function emptyChart(width, height, cls, title, desc) {
 }
 
 // A hover/focus tooltip: a dark pill with one line of text, centred on x
-// and clamped inside the plot. Hidden until the owning mark is hovered or
-// focused (see .tip in style.css); aria-hidden because the mark itself
-// already carries the same text as its aria-label.
+// and clamped inside the plot horizontally; callers pick its y with
+// tipAboveY. Hidden until the owning mark is hovered or focused (see .tip
+// in style.css); aria-hidden because the mark itself already carries the
+// same text as its aria-label.
 function tip(x, y, text, width) {
   const w = Math.min(width - 4, Math.ceil(String(text).length * 6.9) + 18);
   const cx = Math.max(w / 2 + 2, Math.min(width - w / 2 - 2, x));
@@ -73,15 +66,28 @@ function mark(tipText, inner) {
   return `<g class="mark" tabindex="0" aria-label="${escapeHtml(tipText)}">${inner}</g>`;
 }
 
-function gridlines(width, y0, y1, ticks, format) {
+// Gridlines and y-axis labels for a set of ticks the caller has already
+// mapped through its own yOf: ticks are {y, label} pairs, drawn as given.
+function yAxis(width, ticks) {
   let out = '';
-  for (let i = 0; i <= ticks; i++) {
-    const y = y0 + ((y1 - y0) * i) / ticks;
-    const value = format(i, ticks);
-    out += `<line x1="44" y1="${y}" x2="${width - 8}" y2="${y}" stroke="${GRID}" stroke-width="1"/>`;
-    out += `<text x="38" y="${y + 4}" text-anchor="end" font-size="10.5" fill="${FAINT}">${escapeHtml(value)}</text>`;
+  for (const t of ticks) {
+    out += `<line x1="44" y1="${t.y}" x2="${width - 8}" y2="${t.y}" stroke="${GRID}" stroke-width="1"/>`;
+    out += `<text x="38" y="${t.y + 4}" text-anchor="end" font-size="10.5" fill="${FAINT}">${escapeHtml(t.label)}</text>`;
   }
   return out;
+}
+
+// Five evenly spaced tick values from min to max, inclusive.
+const tickValues = (min, max) => [0, 1, 2, 3, 4].map((i) => min + ((max - min) * i) / 4);
+
+// Where a mark's tooltip goes: above the mark's value label with 10px to
+// spare (the pill is 21px tall, so its top sits 31px above the label's
+// top edge); if that would leave the chart, flip to belowY instead and
+// clamp inside the frame.
+function tipAboveY(labelTop, belowY, height) {
+  const above = labelTop - 31;
+  if (above >= 2) return above;
+  return Math.max(2, Math.min(belowY, height - 23));
 }
 
 // Vertical bar chart. rows: [{label, value, display, tip?}]. `display` is
@@ -92,6 +98,8 @@ export function barChart(rows, { height = 250, color = RED, highlightLast = fals
   const top = 26;
   const bottom = height - 30;
   const max = niceCeiling(Math.max(...rows.map((r) => num(r.value))) * 1.05);
+  // The one y mapping for this chart: axis, bars and tooltips all use it.
+  const yOf = (v) => bottom - (num(v) / max) * (bottom - top);
   const plotW = width - 52;
   const slot = plotW / rows.length;
   const barW = Math.min(64, slot * 0.58);
@@ -99,19 +107,24 @@ export function barChart(rows, { height = 250, color = RED, highlightLast = fals
   rows.forEach((row, i) => {
     const value = num(row.value);
     const cx = 44 + slot * i + slot / 2;
-    const h = ((bottom - top) * value) / max;
+    const barTop = yOf(value);
     const fill = highlightLast && i === rows.length - 1 ? GOLD : color;
     const tipText = row.tip ?? `${row.label}: ${row.display}`;
-    const tipY = bottom - h - 37 >= 0 ? bottom - h - 37 : bottom - h + 10;
+    // The value label sits above the bar (baseline barTop - 7, top edge
+    // about barTop - 19); the tooltip clears it, or flips inside the bar.
+    const tipY = tipAboveY(barTop - 19, barTop + 10, height);
     bars += mark(
       tipText,
-      `<rect class="bar" x="${cx - barW / 2}" y="${bottom - h}" width="${barW}" height="${h}" rx="3" fill="${fill}"/>` +
-        `<text x="${cx}" y="${bottom - h - 7}" text-anchor="middle" font-size="12" font-weight="700" fill="${INK}">${escapeHtml(row.display)}</text>` +
+      `<rect class="bar" x="${cx - barW / 2}" y="${barTop}" width="${barW}" height="${bottom - barTop}" rx="3" fill="${fill}"/>` +
+        `<text x="${cx}" y="${barTop - 7}" text-anchor="middle" font-size="12" font-weight="700" fill="${INK}">${escapeHtml(row.display)}</text>` +
         tip(cx, tipY, tipText, width),
     );
     bars += `<text x="${cx}" y="${bottom + 18}" text-anchor="middle" font-size="11.5" fill="${INK}">${escapeHtml(row.label)}</text>`;
   });
-  const axis = gridlines(width, bottom, top, 4, (i, n) => ((max * (n - i)) / n).toFixed(max < 10 ? 1 : 0));
+  const axis = yAxis(
+    width,
+    tickValues(0, max).map((v) => ({ y: yOf(v), label: v.toFixed(max < 10 ? 1 : 0) })),
+  );
   return `${svgOpen(width, height, 'chart', title, desc)}${axis}${bars}</svg>`;
 }
 
@@ -131,24 +144,35 @@ export function lineChart(points, { height = 260, color = NAVY, yMin = 0, format
   const max = yMin + niceCeiling(dataMax - yMin);
   const span = max - yMin || 1;
   const xAt = (i) => (points.length === 1 ? (left + right) / 2 : left + ((right - left) * i) / (points.length - 1));
-  const yAt = (v) => bottom - ((num(v) - yMin) / span) * (bottom - top);
-  const axis = gridlines(width, bottom, top, 4, (i, n) => formatY(max - ((max - yMin) * i) / n));
+  // The one y mapping for this chart: axis, path and points all use it.
+  const yOf = (v) => bottom - ((num(v) - yMin) / span) * (bottom - top);
+  const axis = yAxis(
+    width,
+    tickValues(yMin, max).map((v) => ({ y: yOf(v), label: formatY(v) })),
+  );
   let path = '';
   let area = '';
   points.forEach((p, i) => {
-    path += `${i === 0 ? 'M' : 'L'}${xAt(i).toFixed(1)},${yAt(p.y).toFixed(1)} `;
-    area += `${i === 0 ? `M${xAt(i)},${bottom} L` : 'L'}${xAt(i).toFixed(1)},${yAt(p.y).toFixed(1)} `;
+    path += `${i === 0 ? 'M' : 'L'}${xAt(i).toFixed(1)},${yOf(p.y).toFixed(1)} `;
+    area += `${i === 0 ? `M${xAt(i)},${bottom} L` : 'L'}${xAt(i).toFixed(1)},${yOf(p.y).toFixed(1)} `;
   });
   area += `L${xAt(points.length - 1)},${bottom} Z`;
   let dots = '';
   points.forEach((p, i) => {
     const tipText = p.tip ?? `${p.x}: ${p.display}`;
-    const tipY = yAt(p.y) - 40 >= 0 ? yAt(p.y) - 40 : yAt(p.y) + 14;
+    // The value label sits above the point (baseline yOf - 11, top edge
+    // about yOf - 23); the tooltip clears it, or flips below the point.
+    const tipY = tipAboveY(yOf(p.y) - 23, yOf(p.y) + 14, height);
     dots += mark(
       tipText,
-      `<circle class="dot" cx="${xAt(i)}" cy="${yAt(p.y)}" r="4.5" fill="#fff" stroke="${color}" stroke-width="2.5"/>` + tip(xAt(i), tipY, tipText, width),
+      // A wide transparent hit circle on top of the visible dot carries
+      // the hover/focus: the dot alone (r=4.5) is too small to aim at
+      // with mouse, touch or Tab.
+      `<circle class="dot" cx="${xAt(i)}" cy="${yOf(p.y)}" r="4.5" fill="#fff" stroke="${color}" stroke-width="2.5"/>` +
+        `<circle class="hit" cx="${xAt(i)}" cy="${yOf(p.y)}" r="12" fill="transparent"/>` +
+        tip(xAt(i), tipY, tipText, width),
     );
-    dots += `<text x="${xAt(i)}" y="${yAt(p.y) - 11}" text-anchor="middle" font-size="12" font-weight="700" fill="${INK}">${escapeHtml(p.display)}</text>`;
+    dots += `<text x="${xAt(i)}" y="${yOf(p.y) - 11}" text-anchor="middle" font-size="12" font-weight="700" fill="${INK}">${escapeHtml(p.display)}</text>`;
     dots += `<text x="${xAt(i)}" y="${bottom + 18}" text-anchor="middle" font-size="11.5" fill="${INK}">${escapeHtml(p.x)}</text>`;
   });
   return `${svgOpen(width, height, 'chart', title, desc)}${axis}<path d="${area}" fill="${color}" opacity="0.10"/><path d="${path}" fill="none" stroke="${color}" stroke-width="2.5"/>${dots}</svg>`;
@@ -175,7 +199,8 @@ export function hbarChart(rows, { color = TEAL, highlightColor = RED, title = 'H
     out += `<text x="${labelW - 10}" y="${y + 16}" text-anchor="end" font-size="12.5" fill="${INK}">${escapeHtml(row.label)}</text>`;
     out += mark(
       tipText,
-      `<rect class="bar" x="${labelW}" y="${y + 2}" width="${w}" height="19" rx="3" fill="${fill}"/>` + tip(labelW + w / 2, y + 1.5, tipText, width),
+      `<rect class="bar" x="${labelW}" y="${y + 2}" width="${w}" height="19" rx="3" fill="${fill}"/>` +
+        tip(labelW + w / 2, tipAboveY(y + 2, y + 31, height), tipText, width),
     );
     out += `<text x="${labelW + w + 8}" y="${y + 16}" font-size="12.5" font-weight="700" fill="${INK}">${escapeHtml(row.display)}</text>`;
   });
@@ -203,7 +228,8 @@ export function pyramidChart(bands, { title = 'Age pyramid', desc = '' } = {}) {
     const tipText = band.tip ?? `Age ${band.band}: ${share}% of the population${band.note ? ` — ${band.note}` : ''}`;
     out += mark(
       tipText,
-      `<rect class="bar" x="${centre - half}" y="${y}" width="${half * 2}" height="21" rx="4" fill="${shade}"/>` + tip(centre, y + 0.5, tipText, width),
+      `<rect class="bar" x="${centre - half}" y="${y}" width="${half * 2}" height="21" rx="4" fill="${shade}"/>` +
+        tip(centre, tipAboveY(y, y + 31, height), tipText, width),
     );
     out += `<text x="${centre - half - 10}" y="${y + 15}" text-anchor="end" font-size="12.5" font-weight="700" fill="${INK}">${escapeHtml(band.band)}</text>`;
     out += `<text x="${centre + half + 10}" y="${y + 15}" font-size="12.5" fill="${INK}">${share}%</text>`;
